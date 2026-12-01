@@ -1,0 +1,27 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dashboard - VendorHub</title><link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap" rel="stylesheet"><link rel="stylesheet" href="css/style.css"></head><body>
+<nav id="nav"></nav><main class="wrap" id="main" style="padding:30px 18px"></main>
+<script src="js/data.js"></script><script src="js/app.js"></script>
+<script>
+const u=user();if(!u)location.href='login.html';
+function setStatus(id,s){save('bookings',bookings().map(b=>b.id===id?{...b,status:s}:b));draw()}
+function rows(list,vendorView){return list.length?`<table><tr><th>ID</th><th>${vendorView?'Customer':'Vendor'}</th><th>Service</th><th>Date</th><th>Price</th><th>Status</th><th></th></tr>`+
+ list.map(b=>`<tr><td>${b.id}</td><td>${vendorView?b.customer:b.vendor}</td><td>${b.service} (${b.package})</td><td>${b.date}</td><td>${money(b.price)}</td><td>${b.status}</td><td>`+
+ (vendorView?(b.status==='Pending'?`<button class="btn" onclick="setStatus('${b.id}','Accepted')">Accept</button> <button class="btn ghost" onclick="setStatus('${b.id}','Rejected')">Reject</button>`:'')
+ :(b.status==='Pending'||b.status==='Accepted'?`<button class="btn ghost" onclick="setStatus('${b.id}','Cancelled')">Cancel</button>`:''))+'</td></tr>').join('')+'</table>'
+ :'<p>No bookings yet.</p>'}
+function draw(){
+ if(u.role==='vendor'){ // Vendor view
+  const v=vendors().find(x=>x.id===u.vendorId)||{name:u.name,id:0},bk=bookings().filter(b=>b.vendor_id===u.vendorId),rv=reviews().filter(r=>r.vendor_id===u.vendorId);
+  const rev=bk.filter(b=>b.status==='Accepted').reduce((a,b)=>a+b.price,0);
+  $('#main').innerHTML=`<h1>Vendor dashboard: ${v.name}</h1><div class="stats"><div><b>${bk.length}</b>Bookings</div><div><b>${bk.filter(b=>b.status==='Pending').length}</b>Pending</div>
+  <div><b>${rv.length?(rv.reduce((a,r)=>a+r.rating,0)/rv.length).toFixed(1):'-'}</b>Avg rating</div><div><b>${money(rev)}</b>Accepted revenue</div></div>
+  <h3>Bookings</h3>${rows(bk,true)}<h3>Reviews</h3>${rv.map(r=>`<div class="box"><b>${r.user}</b> ${stars(r.rating)}<br>${r.comment}</div>`).join('')||'<p>No reviews yet.</p>'}
+  <h3>Your listing</h3><div class="box"><a class="btn" href="vendor.html?id=${u.vendorId}">View public page</a></div>`;
+ }else{ // Customer view
+  const mine=bookings().filter(b=>b.user_email===u.email),f=vendors().filter(v=>favs().includes(v.id)),
+  top=vendors().filter(v=>!favs().includes(v.id)).sort((a,b)=>avg(b)-avg(a)).slice(0,3);
+  $('#main').innerHTML=`<h1>Hi ${u.name}</h1><h3>My bookings</h3>${rows(mine,false)}<h3>Favorites</h3><div class="grid">${f.map(card).join('')||'<p>Tap the heart on a vendor to save it here.</p>'}</div>
+  <h3>Recommended for you</h3><div class="grid">${top.map(card).join('')}</div>`}}
+window.onFav=draw;draw();
+</script></body></html>

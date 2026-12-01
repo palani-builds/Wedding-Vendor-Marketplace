@@ -1,0 +1,26 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Login - VendorHub</title><link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap" rel="stylesheet"><link rel="stylesheet" href="css/style.css"></head><body>
+<nav id="nav"></nav><main class="wrap" style="max-width:420px;padding-top:40px">
+<div class="tabs"><button class="chip on" id="t1">Login</button><button class="chip" id="t2">Register</button></div>
+<form class="box" id="f"><input id="name" placeholder="Full name" hidden><input id="email" type="email" required placeholder="Email">
+<input id="pass" type="password" required minlength="6" placeholder="Password (6+ characters)">
+<select id="role" hidden><option value="user">I'm a couple / customer</option><option value="vendor">I'm a vendor</option></select>
+<select id="vcat" hidden>${''}</select><input id="vcity" placeholder="Your city" hidden>
+<button class="btn" id="go">Login</button><p id="msg" style="color:#c0392b"></p></form></main>
+<script src="js/data.js"></script><script src="js/app.js"></script>
+<script>
+let reg=false;CATEGORIES.forEach(c=>$('#vcat').add(new Option(c,c)));
+function mode(r){reg=r;$('#t1').classList.toggle('on',!r);$('#t2').classList.toggle('on',r);
+ ['name','role'].forEach(i=>$('#'+i).hidden=!r);$('#go').textContent=r?'Create account':'Login';vf()}
+function vf(){const v=reg&&$('#role').value==='vendor';$('#vcat').hidden=$('#vcity').hidden=!v}
+$('#t1').onclick=()=>mode(false);$('#t2').onclick=()=>mode(true);$('#role').onchange=vf;
+$('#f').onsubmit=e=>{e.preventDefault();const users=load('users',[]),em=$('#email').value.trim().toLowerCase(),pw=$('#pass').value;
+ if(!reg){const u=users.find(x=>x.email===em&&x.pass===pw);if(!u)return $('#msg').textContent='Wrong email or password.';
+  save('user',u);return location.href='dashboard.html'}
+ if(users.some(x=>x.email===em))return $('#msg').textContent='That email is already registered. Log in instead.';
+ const u={name:$('#name').value||em.split('@')[0],email:em,pass:pw,role:$('#role').value};
+ if(u.role==='vendor'){u.vendorId=Date.now()%1000000+1000;
+  save('extraVendors',[...load('extraVendors',[]),{id:u.vendorId,name:u.name,category:$('#vcat').value,location:$('#vcity').value||'India',rating:4,min_price:20000,icon:'✨',
+  description:'New vendor on VendorHub.',services:['Wedding service'],booked:[],packages:pk(20000)}])}
+ save('users',[...users,u]);save('user',u);location.href='dashboard.html'};
+</script></body></html>

@@ -1,0 +1,34 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>VendorHub - Wedding Vendor Marketplace</title>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap" rel="stylesheet"><link rel="stylesheet" href="css/style.css"></head><body>
+<nav id="nav"></nav>
+<header class="hero"><div class="wrap"><h1>Find the people who will make your wedding day</h1><p>Compare venues, photographers, caterers and more in one place.</p>
+<div class="search"><input id="q" placeholder="Search vendors, services or city"><button class="btn" onclick="render()">Search</button></div></div></header>
+<main class="wrap" id="vendors"><div class="cats" id="cats"></div>
+<div class="filters"><select id="loc"><option value="">All locations</option></select>
+<select id="price"><option value="">Any price</option><option value="50000">Up to ₹50,000</option><option value="150000">Up to ₹1,50,000</option><option value="300000">Up to ₹3,00,000</option></select>
+<select id="rate"><option value="0">Any rating</option><option value="4">4+ stars</option><option value="4.5">4.5+ stars</option></select>
+<select id="avail"><option value="">Any date</option></select><input type="date" id="date" title="Show vendors free on this date">
+<select id="sort"><option value="rate">Top rated</option><option value="low">Price: low to high</option></select></div>
+<div class="grid" id="grid"></div></main>
+<footer>© 2026 VendorHub · Internship task WD-MAT-005</footer>
+<script src="js/data.js"></script><script src="js/app.js"></script>
+<script>
+let cat='';
+// Category chips
+$('#cats').innerHTML=['All',...CATEGORIES].map(c=>`<button class="chip" data-c="${c==='All'?'':c}">${c}</button>`).join('');
+$('#cats').onclick=e=>{if(e.target.dataset.c!==undefined){cat=e.target.dataset.c;render()}};
+// Location options come from the data
+[...new Set(vendors().map(v=>v.location))].sort().forEach(l=>$('#loc').add(new Option(l,l)));
+$('#avail').remove();
+['q','loc','price','rate','date','sort'].forEach(id=>$('#'+id).oninput=render);
+function render(){
+ const q=$('#q').value.toLowerCase(),d=$('#date').value;
+ let list=vendors().filter(v=>(!cat||v.category===cat)&&(!$('#loc').value||v.location===$('#loc').value)
+  &&(!$('#price').value||v.min_price<=+$('#price').value)&&avg(v)>=+$('#rate').value
+  &&(!d||!(v.booked||[]).includes(d))&&(!q||(v.name+v.category+v.location+v.services.join()).toLowerCase().includes(q)));
+ list.sort((a,b)=>$('#sort').value==='low'?a.min_price-b.min_price:avg(b)-avg(a));
+ document.querySelectorAll('.chip').forEach(c=>c.classList.toggle('on',c.dataset.c===cat));
+ $('#grid').innerHTML=list.map(card).join('')||'<p>No vendors match. Try removing a filter.</p>'}
+window.onFav=render;render();
+</script></body></html>

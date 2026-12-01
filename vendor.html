@@ -1,0 +1,37 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Vendor - VendorHub</title><link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap" rel="stylesheet"><link rel="stylesheet" href="css/style.css"></head><body>
+<nav id="nav"></nav><main class="wrap" id="main"></main>
+<script src="js/data.js"></script><script src="js/app.js"></script>
+<script>
+const v=vendors().find(x=>x.id==new URLSearchParams(location.search).get('id'));
+function show(){
+ if(!v){$('#main').innerHTML='<p>Vendor not found. <a href="index.html">Back to vendors</a></p>';return}
+ const a=avg(v),rv=reviews().filter(r=>r.vendor_id==v.id);
+ $('#main').innerHTML=`<div class="two"><div>
+ <div class="big">${v.icon}</div><h1>${v.name}</h1><span class="tag">${v.category}</span>
+ <p>📍 ${v.location} · ${a.toFixed(1)} ${stars(a)} (${rv.length} reviews)</p><p>${v.description}</p>
+ <h3>Services</h3><p>${v.services.join(' · ')}</p>
+ <h3>Packages</h3><div class="pk">${v.packages.map(p=>`<div><b>${p.name}</b><br>${money(p.price)}<br><small>${p.features.join(', ')}</small></div>`).join('')}</div>
+ <h3>Reviews</h3>${rv.map(r=>`<div class="box"><b>${r.user}</b> ${stars(r.rating)}<br>${r.comment}</div>`).join('')||'<p>No reviews yet. Be the first.</p>'}
+ <form class="box" id="rf"><b>Write a review</b><select id="rr"><option>5</option><option>4</option><option>3</option><option>2</option><option>1</option></select>
+ <textarea id="rc" required placeholder="Share your experience"></textarea><button class="btn">Post review</button></form></div>
+ <form class="box" id="bf"><h3>Book this vendor</h3>
+ <select id="bs">${v.services.map(s=>`<option>${s}</option>`).join('')}</select>
+ <select id="bp">${v.packages.map(p=>`<option value="${p.name}|${p.price}">${p.name} - ${money(p.price)}</option>`).join('')}</select>
+ <input type="date" id="bd" required><input id="bn" required placeholder="Your name"><input id="bm" required pattern="[0-9]{10}" placeholder="10-digit phone">
+ <button class="btn">Book now</button><button type="button" class="btn ghost" onclick="toggleFav(${v.id})">${favs().includes(v.id)?'❤️ Saved':'🤍 Save'}</button></form></div>`;
+ const t=new Date().toISOString().slice(0,10);$('#bd').min=t;
+ $('#rf').onsubmit=e=>{e.preventDefault();const u=user();if(!u)return location.href='login.html';
+  save('extraReviews',[...load('extraReviews',[]),{id:Date.now(),vendor_id:v.id,user:u.name,rating:+$('#rr').value,comment:$('#rc').value,timestamp:t}]);show();toast('Review posted')};
+ $('#bf').onsubmit=e=>{e.preventDefault();const u=user();
+  if(!u||u.role!=='user'){alert('Log in with a customer account to book.');return location.href='login.html'}
+  const d=$('#bd').value,taken=(v.booked||[]).includes(d)||bookings().some(b=>b.vendor_id==v.id&&b.date===d&&b.status!=='Cancelled'&&b.status!=='Rejected');
+  if(taken)return alert('That date is not available. Please pick another.');
+  const [pn,pr]=$('#bp').value.split('|');
+  if(!confirm(`Pay ${money(pr)} to confirm? (simulated payment)`))return;
+  const b={id:'VH'+Date.now().toString().slice(-6),vendor_id:v.id,vendor:v.name,user_email:u.email,customer:$('#bn').value,service:$('#bs').value,package:pn,price:+pr,date:d,status:'Pending'};
+  save('bookings',[...bookings(),b]);
+  $('#main').innerHTML=`<div class="box" style="margin:40px auto;max-width:480px;text-align:center"><h2>🎉 Booking confirmed</h2><p>Booking ID <b>${b.id}</b></p><p>${v.name} · ${b.service} · ${b.package}<br>${d} · ${money(b.price)}</p><a class="btn" href="dashboard.html">View my bookings</a></div>`};
+}
+window.onFav=show;show();
+</script></body></html>
